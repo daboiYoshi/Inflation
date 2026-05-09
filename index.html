@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U.S. Inflation Calculator (1913-2026)</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #202124;
+            --text-sub: #70757a;
+            --border-color: #ced4da;
+            --accent-color: #1a73e8;
+            --box-bg: #f8f9fa;
+        }
+
+        /* Dark Mode variables */
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #e8eaed;
+            --text-sub: #9aa0a6;
+            --border-color: #3c4043;
+            --accent-color: #8ab4f8;
+            --box-bg: #2d2e31;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            display: flex; 
+            flex-direction: column;
+            align-items: center;
+            padding: 20px; 
+            background-color: var(--bg-color); 
+            color: var(--text-main);
+            transition: background-color 0.3s ease;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .calculator { 
+            background: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); 
+            max-width: 450px; 
+            width: 100%; 
+            box-sizing: border-box;
+        }
+
+        h2 { color: var(--accent-color); margin-top: 0; text-align: center; border-bottom: 2px solid var(--bg-color); padding-bottom: 15px; }
+        
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-main); font-size: 0.9rem; }
+        
+        input, select { 
+            width: 100%; padding: 12px; 
+            border: 1px solid var(--border-color); 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            font-size: 16px; /* Prevents iOS auto-zoom on focus */
+            background: var(--card-bg);
+            color: var(--text-main);
+        }
+
+        .result-box { margin-top: 25px; padding: 20px; background: var(--box-bg); border-radius: 8px; text-align: center; border: 1px dashed var(--border-color); }
+        .result-main { font-size: 1.4rem; font-weight: bold; margin: 10px 0; }
+        .result-sub { font-size: 0.9rem; color: var(--text-sub); line-height: 1.4; }
+
+        /* Toggle Button Style */
+        .theme-toggle {
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            cursor: pointer;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            -webkit-tap-highlight-color: transparent; /* Clean iOS tap */
+        }
+    </style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeBtn">Toggle Dark Mode</button>
+
+<div class="calculator">
+    <h2>Inflation Calculator</h2>
+    
+    <div class="input-group">
+        <label for="amount">Amount to Convert (USD):</label>
+        <input type="number" id="amount" value="1.00" min="0" step="0.01">
+    </div>
+
+    <div style="display: flex; gap: 15px;">
+        <div class="input-group" style="flex: 1;">
+            <label for="startYear">From Year:</label>
+            <select id="startYear"></select>
+        </div>
+        <div class="input-group" style="flex: 1;">
+            <label for="endYear">To Year:</label>
+            <select id="endYear"></select>
+        </div>
+    </div>
+
+    <div class="result-box">
+        <div id="result-text" class="result-sub">Calculating...</div>
+        <div id="result-value" class="result-main"></div>
+        <div id="result-stats" class="result-sub" style="margin-top: 10px; font-weight: bold;"></div>
+    </div>
+</div>
+
+<script>
+    const cpiData = {
+        1913: 9.9, 1914: 10.0, 1915: 10.1, 1916: 10.9, 1917: 12.8, 1918: 15.1, 1919: 17.3, 1920: 20.0,
+        1921: 17.9, 1922: 16.8, 1923: 17.1, 1924: 17.1, 1925: 17.5, 1926: 17.7, 1927: 17.4, 1928: 17.1,
+        1929: 17.1, 1930: 16.7, 1931: 15.2, 1932: 13.7, 1933: 13.0, 1934: 13.4, 1935: 13.7, 1936: 13.9,
+        1937: 14.4, 1938: 14.1, 1939: 13.9, 1940: 14.0, 1941: 14.7, 1942: 16.3, 1943: 17.3, 1944: 17.6,
+        1945: 18.0, 1946: 19.5, 1947: 22.3, 1948: 24.1, 1949: 23.8, 1950: 24.1, 1951: 26.0, 1952: 26.5,
+        1953: 26.7, 1954: 26.9, 1955: 26.8, 1956: 27.2, 1957: 28.1, 1958: 28.9, 1959: 29.1, 1960: 29.6,
+        1961: 29.9, 1962: 30.2, 1963: 30.6, 1964: 31.0, 1965: 31.5, 1966: 32.4, 1967: 33.4, 1968: 34.8,
+        1969: 36.7, 1970: 38.8, 1971: 40.5, 1972: 41.8, 1973: 44.4, 1974: 49.3, 1975: 53.8, 1976: 56.9,
+        1977: 60.6, 1978: 65.2, 1979: 72.6, 1980: 82.4, 1981: 90.9, 1982: 96.5, 1983: 99.6, 1984: 103.9,
+        1985: 107.6, 1986: 109.6, 1987: 113.6, 1988: 118.3, 1989: 124.0, 1990: 130.7, 1991: 136.2, 1992: 140.3,
+        1993: 144.5, 1994: 148.2, 1995: 152.4, 1996: 156.9, 1997: 160.5, 1998: 163.0, 1999: 166.6, 2000: 172.2,
+        2001: 177.1, 2002: 179.9, 2003: 184.0, 2004: 188.9, 2005: 195.3, 2006: 201.6, 2007: 207.3, 2008: 215.3,
+        2009: 214.5, 2010: 218.1, 2011: 224.9, 2012: 229.6, 2013: 233.0, 2014: 236.7, 2015: 237.0, 2016: 240.0,
+        2017: 245.1, 2018: 251.1, 2019: 255.7, 2020: 258.8, 2021: 271.0, 2022: 292.7, 2023: 304.7, 2024: 314.1,
+        2025: 324.2, 2026: 333.9 
+    };
+
+    const startYearSelect = document.getElementById('startYear');
+    const endYearSelect = document.getElementById('endYear');
+    const amountInput = document.getElementById('amount');
+    const resultValue = document.getElementById('result-value');
+    const resultText = document.getElementById('result-text');
+    const resultStats = document.getElementById('result-stats');
+    const themeBtn = document.getElementById('themeBtn');
+
+    // Populate Dropdowns
+    const years = Object.keys(cpiData).sort((a, b) => b - a);
+    years.forEach(year => {
+        startYearSelect.add(new Option(year, year));
+        endYearSelect.add(new Option(year, year));
+    });
+
+    startYearSelect.value = "1913";
+    endYearSelect.value = "2026";
+
+    function update() {
+        const amount = parseFloat(amountInput.value) || 0;
+        const cpiStart = cpiData[startYearSelect.value];
+        const cpiEnd = cpiData[endYearSelect.value];
+        const finalValue = (amount * cpiEnd) / cpiStart;
+        const percentChange = ((cpiEnd - cpiStart) / cpiStart * 100).toFixed(2);
+        
+        resultText.innerText = `$${amount.toLocaleString()} in ${startYearSelect.value} is equivalent to`;
+        resultValue.innerText = `$${finalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} in ${endYearSelect.value}`;
+        
+        const changeLabel = percentChange >= 0 ? "increase" : "decrease";
+        resultStats.innerText = `${Math.abs(percentChange)}% total ${changeLabel}`;
+        resultStats.style.color = percentChange >= 0 ? "#d93025" : "#188038";
+    }
+
+    // Toggle logic
+    themeBtn.addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const targetTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', targetTheme);
+    });
+
+    // Auto-detect system preference
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+    }
+
+    [amountInput, startYearSelect, endYearSelect].forEach(el => {
+        el.addEventListener('input', update);
+    });
+
+    update();
+</script>
+
+</body>
+</html>
